@@ -6,6 +6,11 @@ import { enforce, EnforcementError } from '../src/core/enforce.js';
 import { saveState, getDefaultState, saveConfig, getDefaultConfig } from '../src/config/loader.js';
 import { logViolation as _ } from '../src/core/violations.js'; // ensure path resolves
 
+// Note: enforce() exempts the control-plane state file .riper/state.json from the
+// mode/gate check (see the dedicated exemption test below). These general-behavior
+// tests therefore use a normal user file (memory-bank/progress.md) as the target.
+const USER_FILE = 'memory-bank/progress.md';
+
 describe('enforce', () => {
   it('allows write in execute mode', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'riper-enforce-exec-'));
@@ -14,7 +19,7 @@ describe('enforce', () => {
       await fs.ensureDir(path.join(tmp, '.riper'));
       await saveConfig(getDefaultConfig());
       await saveState({ ...getDefaultState(), currentMode: 'execute' });
-      await expect(enforce('write', '.riper/state.json')).resolves.toBeUndefined();
+      await expect(enforce('write', USER_FILE)).resolves.toBeUndefined();
     } finally {
       spy.mockRestore();
       await fs.remove(tmp);
@@ -28,7 +33,7 @@ describe('enforce', () => {
       await fs.ensureDir(path.join(tmp, '.riper'));
       await saveConfig(getDefaultConfig());
       await saveState({ ...getDefaultState(), currentMode: 'research' });
-      const err = await enforce('write', '.riper/state.json').catch(e => e);
+      const err = await enforce('write', USER_FILE).catch(e => e);
       expect(err).toBeInstanceOf(EnforcementError);
       expect(err.message).toMatch(/research/i);
     } finally {
@@ -44,7 +49,7 @@ describe('enforce', () => {
       await fs.ensureDir(path.join(tmp, '.riper'));
       await saveConfig(getDefaultConfig());
       await saveState({ ...getDefaultState(), currentMode: 'research' });
-      await expect(enforce('read', '.riper/state.json')).resolves.toBeUndefined();
+      await expect(enforce('read', USER_FILE)).resolves.toBeUndefined();
     } finally {
       spy.mockRestore();
       await fs.remove(tmp);
@@ -58,7 +63,23 @@ describe('enforce', () => {
       await fs.ensureDir(path.join(tmp, '.riper'));
       await saveConfig(getDefaultConfig());
       await saveState({ ...getDefaultState(), currentMode: 'plan' });
-      await expect(enforce('delete', 'memory-bank/progress.md')).rejects.toBeInstanceOf(EnforcementError);
+      await expect(enforce('delete', USER_FILE)).rejects.toBeInstanceOf(EnforcementError);
+    } finally {
+      spy.mockRestore();
+      await fs.remove(tmp);
+    }
+  });
+
+  it('allows write to .riper/state.json even in research mode (control-plane exemption)', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'riper-enforce-exempt-'));
+    const spy = vi.spyOn(process, 'cwd').mockReturnValue(tmp);
+    try {
+      await fs.ensureDir(path.join(tmp, '.riper'));
+      await saveConfig(getDefaultConfig());
+      await saveState({ ...getDefaultState(), currentMode: 'research' });
+      // research blocks writes to user files, but .riper/state.json is exempt so
+      // mode/gate/role switches never deadlock.
+      await expect(enforce('write', '.riper/state.json')).resolves.toBeUndefined();
     } finally {
       spy.mockRestore();
       await fs.remove(tmp);
@@ -75,7 +96,7 @@ describe('enforce + violation logging', () => {
       await saveConfig(getDefaultConfig());
       await saveState({ ...getDefaultState(), currentMode: 'research' });
 
-      await enforce('write', '.riper/state.json').catch(() => {});
+      await enforce('write', USER_FILE).catch(() => {});
 
       const logFile = path.join(tmp, '.riper', 'violations.jsonl');
       expect(await fs.pathExists(logFile)).toBe(true);
@@ -85,7 +106,7 @@ describe('enforce + violation logging', () => {
       const record = JSON.parse(lines[0]);
       expect(record.mode).toBe('research');
       expect(record.action).toBe('write');
-      expect(record.path).toBe('.riper/state.json');
+      expect(record.path).toBe(USER_FILE);
       expect(record.resolution).toBe('blocked');
     } finally {
       spy.mockRestore();
@@ -101,7 +122,7 @@ describe('enforce + violation logging', () => {
       await saveConfig(getDefaultConfig());
       await saveState({ ...getDefaultState(), currentMode: 'execute' });
 
-      await enforce('write', '.riper/state.json');
+      await enforce('write', USER_FILE);
 
       const logFile = path.join(tmp, '.riper', 'violations.jsonl');
       // File may not exist at all, OR exist but be empty — both are fine
@@ -116,9 +137,6 @@ describe('enforce + violation logging', () => {
   });
 
   it('survives violation-log write errors without masking the EnforcementError', async () => {
-    // If logViolation fails, enforce should still throw the EnforcementError.
-    // We can't easily simulate a write error, but we can at least verify
-    // the throw path is still reached when a violation is recorded.
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'riper-enforce-throw-'));
     const spy = vi.spyOn(process, 'cwd').mockReturnValue(tmp);
     try {
@@ -126,7 +144,7 @@ describe('enforce + violation logging', () => {
       await saveConfig(getDefaultConfig());
       await saveState({ ...getDefaultState(), currentMode: 'research' });
 
-      await expect(enforce('write', '.riper/state.json')).rejects.toBeInstanceOf(EnforcementError);
+      await expect(enforce('write', USER_FILE)).rejects.toBeInstanceOf(EnforcementError);
     } finally {
       spy.mockRestore();
       await fs.remove(tmp);

@@ -73,8 +73,12 @@ describe('dashboard server hardening', () => {
     expect(res.status).toBe(200);
   });
 
-  it('POST /api/mode with valid token but research mode blocks via enforce returns 403', async () => {
-    // research mode → write is blocked by enforce
+  it('POST /api/mode with valid token succeeds from research mode (control-plane state is exempt)', async () => {
+    // Switching the RIPER mode is a control-plane operation: it writes
+    // .riper/state.json, which is exempt from the mode/gate enforcement check.
+    // Without the exemption the dashboard could never switch OUT of a read-only
+    // mode (deadlock). Access control is still enforced by the bearer token —
+    // see the "without token returns 401" tests above.
     await saveState({ ...getDefaultState(), currentMode: 'research' });
 
     const { startWebDashboard } = await import('../src/dashboard/server.js');
@@ -86,7 +90,7 @@ describe('dashboard server hardening', () => {
       headers: { 'Content-Type': 'application/json', 'X-RIPER-Token': token },
       body: JSON.stringify({ mode: 'execute' }),
     });
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(200);
   });
 
   it('GET responses include security headers', async () => {
