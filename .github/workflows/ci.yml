@@ -33,7 +33,5 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+      - run: npm run lint
       - run: npx vitest run
-      # `npm run lint` exists but currently surfaces pre-existing
-      # @typescript-eslint/no-explicit-any cases in tests. Wire it up
-      # once those are cleaned up.
