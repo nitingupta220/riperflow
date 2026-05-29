@@ -81,6 +81,17 @@ export function getGlobalDir(): string {
   return path.join(homedir(), '.config', 'riperflow');
 }
 
+const RIPER_GITIGNORE_CONTENT = [
+  '# Riperflow runtime secrets — never commit these',
+  'dashboard.token',
+  '*.pid',
+  'analytics.db',
+  'analytics.db-shm',
+  'analytics.db-wal',
+  'backups/',
+  '',
+].join('\n');
+
 export async function ensureDirectories(): Promise<void> {
   const dirs = [
     getRiperDir(),
@@ -91,6 +102,13 @@ export async function ensureDirectories(): Promise<void> {
 
   for (const dir of dirs) {
     await fs.ensureDir(dir);
+  }
+
+  // Write a .gitignore for the .riper/ directory only if one does not already
+  // exist — preserving any user-customised content (idempotency guard).
+  const gitignorePath = path.join(getRiperDir(), '.gitignore');
+  if (!(await fs.pathExists(gitignorePath))) {
+    await fs.writeFile(gitignorePath, RIPER_GITIGNORE_CONTENT);
   }
 }
 
