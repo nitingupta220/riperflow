@@ -32,6 +32,16 @@ export async function enforce(
   action: 'read' | 'write' | 'delete' | 'create',
   targetPath: string
 ): Promise<void> {
+  // riperflow's own runtime state file is control-plane bookkeeping, not a
+  // user-authored artifact. Gating it by the user's RIPER mode/gate creates an
+  // unrecoverable deadlock: switching gate/role/mode writes .riper/state.json,
+  // but the current gate ('design' blocks writes) or read-only mode forbids
+  // exactly that write. Always allow operations on the control-plane state file.
+  const normalizedTarget = targetPath.replace(/\\/g, '/');
+  if (normalizedTarget === '.riper/state.json' || normalizedTarget.endsWith('/.riper/state.json')) {
+    return;
+  }
+
   const state = await loadState();
   const mode = state?.currentMode ?? 'research';
   const role = state?.currentRole;
