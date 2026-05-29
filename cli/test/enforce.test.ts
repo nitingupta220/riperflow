@@ -136,7 +136,7 @@ describe('enforce + violation logging', () => {
     }
   });
 
-  it('survives violation-log write errors without masking the EnforcementError', async () => {
+  it('rejects with EnforcementError on a denied write (denial is not swallowed)', async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'riper-enforce-throw-'));
     const spy = vi.spyOn(process, 'cwd').mockReturnValue(tmp);
     try {

@@ -37,6 +37,8 @@ export async function enforce(
   // unrecoverable deadlock: switching gate/role/mode writes .riper/state.json,
   // but the current gate ('design' blocks writes) or read-only mode forbids
   // exactly that write. Always allow operations on the control-plane state file.
+  // Safe as a suffix match: every caller passes a trusted hardcoded literal, and
+  // enforce() is an authorization gate, not a filesystem writer (it never opens the path).
   const normalizedTarget = targetPath.replace(/\\/g, '/');
   if (normalizedTarget === '.riper/state.json' || normalizedTarget.endsWith('/.riper/state.json')) {
     return;
