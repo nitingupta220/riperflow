@@ -1,6 +1,6 @@
 import chalk from 'chalk';
 import { loadConfig, loadState } from '../config/loader.js';
-import { MEMORY_FILES, MODES, PHASES } from '../core/modes.js';
+import { MEMORY_FILES, getModeOrDefault, getPhaseOrDefault } from '../core/modes.js';
 
 export async function statusCommand(): Promise<void> {
   const config = await loadConfig();
@@ -17,8 +17,8 @@ export async function statusCommand(): Promise<void> {
   console.log(chalk.cyan('Project: '), config.projectName);
   console.log(chalk.cyan('Path:    '), config.projectPath);
 
-  const mode = MODES[state.currentMode];
-  const phase = PHASES[state.currentPhase];
+  const mode = getModeOrDefault(state.currentMode);
+  const phase = getPhaseOrDefault(state.currentPhase);
 
   console.log(chalk.bold('\n📍 Current State\n'));
   console.log(chalk.cyan('Mode:   '), `${mode.emoji} ${mode.name} (${mode.symbol})`);

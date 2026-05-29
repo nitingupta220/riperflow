@@ -224,6 +224,14 @@ export function getPhase(phaseName: string): PhaseDefinition | undefined {
   return PHASES[phaseName.toLowerCase()];
 }
 
+export function getModeOrDefault(modeName: string | undefined): ModeDefinition {
+  return (modeName ? MODES[modeName.toLowerCase()] : undefined) ?? MODES.research;
+}
+
+export function getPhaseOrDefault(phaseName: string | undefined): PhaseDefinition {
+  return (phaseName ? PHASES[phaseName.toLowerCase()] : undefined) ?? PHASES.uninitiated;
+}
+
 export function getMemoryFile(fileId: string): MemoryFile | undefined {
   return MEMORY_FILES[fileId.toLowerCase()];
 }

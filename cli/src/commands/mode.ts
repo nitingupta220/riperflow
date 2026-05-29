@@ -1,7 +1,7 @@
 import chalk from 'chalk';
 import { loadConfig, loadState } from '../config/loader.js';
 import { getWorkflowEngine, switchMode } from '../core/workflow.js';
-import { MODES, getMode } from '../core/modes.js';
+import { MODES, getMode, getModeOrDefault } from '../core/modes.js';
 import { trackModeChange } from '../analytics/index.js';
 
 export async function modeCommand(modeArg?: string): Promise<void> {
@@ -17,7 +17,7 @@ export async function modeCommand(modeArg?: string): Promise<void> {
   // If no mode specified, show current status
   if (!modeArg) {
     const state = engine.getState();
-    const modeDef = MODES[state.currentMode];
+    const modeDef = getModeOrDefault(state.currentMode);
     
     console.log(chalk.bold('\n📊 Current Status\n'));
     console.log(chalk.cyan(`Mode:   ${modeDef.emoji} ${modeDef.name} (${modeDef.symbol})`));
