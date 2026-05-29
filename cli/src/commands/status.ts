@@ -11,7 +11,7 @@ export async function statusCommand(): Promise<void> {
   if (!config || !state) {
     console.log(chalk.yellow('⚠ RIPER is not initialized.\n'));
     console.log(chalk.gray('Run "riperflow init" to get started.\n'));
-    return;
+    process.exit(1);
   }
 
   console.log(chalk.cyan('Project: '), config.projectName);
