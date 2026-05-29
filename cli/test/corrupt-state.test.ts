@@ -50,5 +50,7 @@ describe('corrupt state.json degrades gracefully', () => {
     const r = run(tmp, ['mode']);
     expect(r.stdout + r.stderr).not.toMatch(/TypeError/);
     expect(r.code).toBe(0);
+    expect(r.stdout).not.toMatch(/bogus-phase/);   // corrupt phase must not be shown raw
+    expect(r.stdout).toMatch(/UNINITIATED/i);       // fell back to the default phase name
   });
 });

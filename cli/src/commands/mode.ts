@@ -1,7 +1,7 @@
 import chalk from 'chalk';
 import { loadConfig, loadState } from '../config/loader.js';
 import { getWorkflowEngine, switchMode } from '../core/workflow.js';
-import { MODES, getMode, getModeOrDefault } from '../core/modes.js';
+import { MODES, getMode, getModeOrDefault, getPhaseOrDefault } from '../core/modes.js';
 import { trackModeChange } from '../analytics/index.js';
 
 export async function modeCommand(modeArg?: string): Promise<void> {
@@ -21,7 +21,7 @@ export async function modeCommand(modeArg?: string): Promise<void> {
     
     console.log(chalk.bold('\n📊 Current Status\n'));
     console.log(chalk.cyan(`Mode:   ${modeDef.emoji} ${modeDef.name} (${modeDef.symbol})`));
-    console.log(chalk.cyan(`Phase:  ${state.currentPhase}`));
+    console.log(chalk.cyan(`Phase:  ${getPhaseOrDefault(state.currentPhase).name}`));
     console.log(chalk.cyan(`Since:  ${new Date(state.lastModeChange).toLocaleString()}`));
     
     console.log(chalk.bold('\n📋 Available Modes:\n'));
